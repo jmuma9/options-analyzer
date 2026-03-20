@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Options Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111114;
+    --surface2: #18181d;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0f0f0;
+    --muted: #6b6b7a;
+    --accent: #c8f135;
+    --accent-dim: rgba(200,241,53,0.12);
+    --red: #ff5c5c;
+    --red-dim: rgba(255,92,92,0.12);
+    --amber: #ffb340;
+    --amber-dim: rgba(255,179,64,0.12);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.12);
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1rem 5rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .tagline {
+    margin-top: 0.75rem;
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  .search-wrap {
+    width: 100%;
+    max-width: 560px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .search-box {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .search-box:focus-within {
+    border-color: var(--accent);
+  }
+
+  .search-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 16px;
+    padding: 16px 20px;
+    letter-spacing: 0.05em;
+  }
+
+  .search-box input::placeholder {
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+
+  .search-box button {
+    background: var(--accent);
+    border: none;
+    color: #0a0a0b;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    padding: 16px 24px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  .search-box button:hover { opacity: 0.85; }
+  .search-box button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .examples {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .ex-label {
+    font-size: 12px;
+    color: var(--muted);
+    align-self: center;
+  }
+
+  .ex-chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    background: transparent;
+    transition: all 0.15s;
+  }
+
+  .ex-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .parse-info {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+    min-height: 18px;
+  }
+
+  .parse-info span { color: var(--accent); }
+
+  /* Result */
+  #result {
+    display: none;
+    width: 100%;
+    max-width: 560px;
+    margin-top: 2.5rem;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .ticker-block {}
+
+  .ticker-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .ticker {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+
+  .badge-call { background: var(--accent-dim); color: var(--accent); }
+  .badge-put  { background: var(--red-dim); color: var(--red); }
+  .badge-otm  { background: var(--amber-dim); color: var(--amber); }
+  .badge-itm  { background: var(--green-dim); color: var(--green); }
+  .badge-atm  { background: var(--blue-dim); color: var(--blue); }
+
+  .company-name {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .risk-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    padding: 6px 14px;
+    border-radius: 6px;
+    white-space: nowrap;
+    align-self: flex-start;
+  }
+
+  .risk-low    { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+  .risk-medium { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(96,165,250,0.2); }
+  .risk-high   { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(255,179,64,0.2); }
+  .risk-very-high { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,92,92,0.2); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .metric-value.danger { color: var(--red); }
+  .metric-value.warn   { color: var(--amber); }
+  .metric-value.good   { color: var(--green); }
+
+  .analysis-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+  }
+
+  .analysis-section-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .sentiment {
+    font-size: 14px;
+    color: #a0a0b0;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .key-point {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #c0c0d0;
+    line-height: 1.5;
+  }
+
+  .kp-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  .dot-red    { background: var(--red); }
+  .dot-amber  { background: var(--amber); }
+  .dot-blue   { background: var(--blue); }
+  .dot-green  { background: var(--green); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .disclaimer {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 1.5rem;
+    line-height: 1.6;
+  }
+
+  /* Status */
+  #statusMsg {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 1.5rem;
+  }
+
+  .loading-state {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+
+  .error-box {
+    background: var(--red-dim);
+    border: 1px solid rgba(255,92,92,0.2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--red);
+    font-family: var(--mono);
+  }
+
+  .verdict-card {
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    border: 1px solid transparent;
+  }
+  .verdict-card.bullish  { background: rgba(74,222,128,0.07); border-color: rgba(74,222,128,0.2); }
+  .verdict-card.bearish  { background: rgba(255,92,92,0.07);  border-color: rgba(255,92,92,0.2); }
+  .verdict-card.neutral  { background: rgba(96,165,250,0.07); border-color: rgba(96,165,250,0.2); }
+  .verdict-card.caution  { background: rgba(255,179,64,0.07); border-color: rgba(255,179,64,0.2); }
+
+  .verdict-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .verdict-icon { font-size: 20px; line-height: 1; }
+  .verdict-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .verdict-card.bullish .verdict-label { color: var(--green); }
+  .verdict-card.bearish .verdict-label { color: var(--red); }
+  .verdict-card.neutral .verdict-label { color: var(--blue); }
+  .verdict-card.caution .verdict-label { color: var(--amber); }
+
+  .verdict-rec {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+  .verdict-why {
+    font-size: 13px;
+    color: #a0a0b0;
+    line-height: 1.6;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  footer {
+    margin-top: 4rem;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">— <span>Options</span> Analyzer —</div>
+  <h1>Decode any<br><em>option contract</em></h1>
+  <p class="tagline">Paste a ticker string. Get instant live analysis.</p>
+</header>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <input type="text" id="inp" placeholder="e.g. VIAV260417C39 or KOS260417C3.5" autocomplete="off" autocorrect="off" spellcheck="false" />
+    <button id="analyzeBtn" onclick="analyze()">ANALYZE →</button>
+  </div>
+  <div class="examples">
+    <span class="ex-label">try:</span>
+    <button class="ex-chip" onclick="prefill('KOS260417C3.5')">KOS260417C3.5</button>
+    <button class="ex-chip" onclick="prefill('VIAV260417C39')">VIAV260417C39</button>
+    <button class="ex-chip" onclick="prefill('AAPL260620C200')">AAPL260620C200</button>
+  </div>
+  <div class="parse-info" id="parseInfo"></div>
+</div>
+
+<div id="statusMsg"></div>
+
+<div id="result">
+  <div class="result-header">
+    <div class="ticker-block">
+      <div class="ticker-row">
+        <span class="ticker" id="rTicker"></span>
+        <span class="badge" id="rTypeBadge"></span>
+        <span class="badge" id="rMoneyBadge"></span>
+      </div>
+      <div class="company-name" id="rCompany"></div>
+    </div>
+    <span class="risk-badge" id="rRiskBadge"></span>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Current price</div>
+      <div class="metric-value" id="rPrice"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Move needed</div>
+      <div class="metric-value" id="rMove"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Days to expiry</div>
+      <div class="metric-value" id="rDays"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Strike price</div>
+      <div class="metric-value" id="rStrike"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Theta risk</div>
+      <div class="metric-value warn" id="rTheta"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">OTM distance</div>
+      <div class="metric-value" id="rOTM"></div>
+    </div>
+  </div>
+
+  <div id="rVerdict"></div>
+
+  <div class="analysis-card">
+    <div class="analysis-section-label">Analysis</div>
+    <div class="sentiment" id="rSentiment"></div>
+    <div id="rPoints"></div>
+  </div>
+
+  <p class="disclaimer">Not financial advice. Always do your own research before trading options.</p>
+</div>
+
+<footer>powered by claude · anthropic · muma</footer>
+
+<script>
+const ANTHROPIC_API = "/api/analyze";
+
+function prefill(v) {
+  document.getElementById('inp').value = v;
+  document.getElementById('inp').focus();
+  onInput();
+}
+
+function parseOption(str) {
+  str = str.trim().toUpperCase().replace(/^[^A-Z]+/, '');
+  const m = str.match(/^([A-Z]{1,6})(\d{2})(\d{2})(\d{2})([CP])(\d+(?:\.\d+)?)$/);
+  if (!m) return null;
+  return {
+    ticker: m[1],
+    year: '20' + m[2],
+    month: m[3],
+    day: m[4],
+    type: m[5] === 'C' ? 'Call' : 'Put',
+    strike: parseFloat(m[6]),
+    raw: str
+  };
+}
+
+function daysUntil(year, month, day) {
+  const exp = new Date(`${year}-${month}-${day}`);
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((exp - now) / 86400000);
+}
+
+function onInput() {
+  const raw = document.getElementById('inp').value;
+  const opt = parseOption(raw);
+  const el = document.getElementById('parseInfo');
+  if (!opt || !raw.trim()) { el.innerHTML = ''; return; }
+  const expDate = new Date(`${opt.year}-${opt.month}-${opt.day}`)
+    .toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+  const days = daysUntil(opt.year, opt.month, opt.day);
+  el.innerHTML = `<span>${opt.ticker}</span> · ${opt.type} · $${opt.strike} strike · ${expDate} · ${days}d`;
+}
+
+function setStatus(html) { document.getElementById('statusMsg').innerHTML = html; }
+
+async function analyze() {
+  const raw = document.getElementById('inp').value;
+  const btn = document.getElementById('analyzeBtn');
+  const result = document.getElementById('result');
+
+  result.style.display = 'none';
+  setStatus('');
+
+  const opt = parseOption(raw);
+  if (!opt) {
+    setStatus('<div class="error-box">Could not parse that option string. Try: VIAV260417C39 or KOS260417C3.5</div>');
+    return;
+  }
+
+  const today = new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+  const expDate = new Date(`${opt.year}-${opt.month}-${opt.day}`)
+    .toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+  const days = daysUntil(opt.year, opt.month, opt.day);
+
+  btn.disabled = true;
+  setStatus('<div class="loading-state"><div class="spinner"></div>Fetching live data…</div>');
+
+  const prompt = `You are a stock options analyst. Today is ${today}. Analyze this options contract: ${opt.raw}
+
+Details:
+- Ticker: ${opt.ticker}
+- Option type: ${opt.type}
+- Strike price: $${opt.strike}
+- Expiration: ${expDate} (${days} days from today)
+
+Search the web for the current stock price of ${opt.ticker}, recent news, analyst ratings, and price momentum/trend. Then return ONLY a raw JSON object — no markdown, no backticks, no explanation — with exactly these keys:
+{
+  "companyName": "Full company name",
+  "currentPrice": 0.00,
+  "moneyness": "OTM",
+  "moneynessPercent": 0.0,
+  "thetaRisk": "High",
+  "sentiment": "One to two sentence analyst or news context.",
+  "overallRisk": "Very High",
+  "keyPoints": ["point 1", "point 2", "point 3"],
+  "verdict": "call-preferred",
+  "verdictReason": "Two to three sentence explanation of why calls or puts are preferred based on current price momentum, trend, analyst targets, and news. Be specific about what is driving the recommendation."
+}
+Valid values — overallRisk: Low, Medium, High, Very High. moneyness: ITM, ATM, OTM.
+verdict must be exactly one of: "call-preferred", "put-preferred", "neutral", "avoid" — based on the stock's current momentum and outlook regardless of what option type was entered.`;
+
+  try {
+    const response = await fetch(ANTHROPIC_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        tools: [{ type: "web_search_20250305", name: "web_search" }],
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    if (!response.ok) {
+      const e = await response.json().catch(() => ({}));
+      throw new Error(`API ${response.status}: ${e.error?.message || response.statusText}`);
+    }
+
+    const data = await response.json();
+    const fullText = data.content.map(i => i.type === 'text' ? i.text : '').join('\n');
+    const jsonMatch = fullText.replace(/```json|```/g, '').match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('Could not find JSON in response.');
+    const d = JSON.parse(jsonMatch[0]);
+    if (typeof d.currentPrice !== 'number') throw new Error('Missing price data.');
+
+    const isCall = opt.type === 'Call';
+    const isOTM = isCall ? d.currentPrice < opt.strike : d.currentPrice > opt.strike;
+    const moveNeeded = ((opt.strike - d.currentPrice) / d.currentPrice * 100);
+    const riskMap = { 'Low': 'risk-low', 'Medium': 'risk-medium', 'High': 'risk-high', 'Very High': 'risk-very-high' };
+    const dotMap  = { 'Low': 'dot-green', 'Medium': 'dot-blue', 'High': 'dot-amber', 'Very High': 'dot-red' };
+
+    document.getElementById('rTicker').textContent = opt.ticker;
+    const typeBadge = document.getElementById('rTypeBadge');
+    typeBadge.textContent = opt.type.toUpperCase();
+    typeBadge.className = 'badge ' + (opt.type === 'Call' ? 'badge-call' : 'badge-put');
+
+    const moneyBadge = document.getElementById('rMoneyBadge');
+    moneyBadge.textContent = d.moneyness;
+    moneyBadge.className = 'badge badge-' + d.moneyness.toLowerCase();
+
+    document.getElementById('rCompany').textContent = d.companyName + ' · Strike $' + opt.strike + ' · Expires ' + expDate;
+
+    const riskBadge = document.getElementById('rRiskBadge');
+    riskBadge.textContent = d.overallRisk.toUpperCase() + ' RISK';
+    riskBadge.className = 'risk-badge ' + (riskMap[d.overallRisk] || 'risk-high');
+
+    document.getElementById('rPrice').textContent = '$' + d.currentPrice.toFixed(2);
+
+    const moveEl = document.getElementById('rMove');
+    const moveStr = (moveNeeded >= 0 ? '+' : '') + moveNeeded.toFixed(1) + '%';
+    moveEl.textContent = moveStr;
+    moveEl.className = 'metric-value ' + (isOTM ? 'danger' : 'good');
+
+    const daysEl = document.getElementById('rDays');
+    daysEl.textContent = days + 'd';
+    daysEl.className = 'metric-value ' + (days < 30 ? 'danger' : days < 60 ? 'warn' : '');
+
+    document.getElementById('rStrike').textContent = '$' + opt.strike.toFixed(2);
+    document.getElementById('rTheta').textContent = d.thetaRisk;
+
+    const otmEl = document.getElementById('rOTM');
+    otmEl.textContent = d.moneynessPercent.toFixed(1) + '%';
+    otmEl.className = 'metric-value ' + (isOTM ? 'warn' : 'good');
+
+    document.getElementById('rSentiment').textContent = d.sentiment;
+
+    const dotClass = dotMap[d.overallRisk] || 'dot-amber';
+    document.getElementById('rPoints').innerHTML = (d.keyPoints || [])
+      .map(p => `<div class="key-point"><div class="kp-dot ${dotClass}"></div><span>${p}</span></div>`)
+      .join('');
+
+    // Verdict card
+    const verdictConfig = {
+      'call-preferred': {
+        cls: 'bullish',
+        icon: '↑',
+        label: 'Call preferred',
+        rec: 'Bullish momentum — calls favored over puts'
+      },
+      'put-preferred': {
+        cls: 'bearish',
+        icon: '↓',
+        label: 'Put preferred',
+        rec: 'Bearish momentum — puts favored over calls'
+      },
+      'neutral': {
+        cls: 'neutral',
+        icon: '→',
+        label: 'Neutral',
+        rec: 'Mixed signals — no clear directional edge'
+      },
+      'avoid': {
+        cls: 'caution',
+        icon: '⚠',
+        label: 'Avoid',
+        rec: 'Risk/reward unfavorable — consider sitting out'
+      }
+    };
+    const vc = verdictConfig[d.verdict] || verdictConfig['neutral'];
+    const matchesType = (d.verdict === 'call-preferred' && opt.type === 'Call') || (d.verdict === 'put-preferred' && opt.type === 'Put');
+    const mismatch = (d.verdict === 'call-preferred' || d.verdict === 'put-preferred') && !matchesType
+      ? `<div style="margin-top:8px;font-size:12px;font-family:var(--mono);color:var(--amber);">⚠ Your ${opt.type} contract goes against the preferred direction</div>` : '';
+    document.getElementById('rVerdict').innerHTML = `
+      <div class="verdict-card ${vc.cls}">
+        <div class="verdict-top">
+          <span class="verdict-icon">${vc.icon}</span>
+          <span class="verdict-label">${vc.label}</span>
+        </div>
+        <div class="verdict-rec">${vc.rec}</div>
+        <div class="verdict-why">${d.verdictReason || ''}</div>
+        ${mismatch}
+      </div>`;
+
+    setStatus('');
+    result.style.display = 'block';
+  } catch(e) {
+    setStatus(`<div class="error-box">Error: ${e.message}</div>`);
+  }
+
+  btn.disabled = false;
+}
+
+document.getElementById('inp').addEventListener('input', onInput);
+document.getElementById('inp').addEventListener('keydown', e => { if (e.key === 'Enter') analyze(); });
+</script>
+</body>
+</html>
